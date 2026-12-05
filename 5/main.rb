@@ -8,44 +8,39 @@ def main
   end
 end
 
-def calculate_options line, depth_limit = nil
-  buttons = line.split(" ").map { |e| e[1...-1] }.map { |btn| get_functor btn }
+def calculate_options line, depth_limit = Float::INFINITY
+  buttons = line.split(" ").map { |e| e[1...-1] }
 
   pending_numbers = [[0,0]]
 
   pending_numbers.reduce(Hash.new Float::INFINITY) do |all_reachable, next_candidate|
     number, depth = next_candidate
+    next all_reachable if depth >= depth_limit
     next_depth = depth + 1
-    buttons.map { |e| e.(number) }.uniq.each do |number|
-      next if number > 9999
-      next if not depth_limit.nil? and next_depth > depth_limit
-      if next_depth < all_reachable[number] 
+    buttons.map { |btn| press_button number, btn }.uniq.reject { |val| val > 9999 }.reduce(all_reachable) do |reachable, number|
+      if next_depth < reachable[number] 
         pending_numbers.push [number, next_depth]
-        all_reachable[number] = next_depth
+        reachable[number] = next_depth
       end
+      reachable
     end
-    all_reachable
   end
 end
 
-def get_functor button
+def press_button value, button
   case button
     when /\*(\d+)/
-      btn_value = $1
-      ->(val) { val * btn_value.to_i }
+      value * $1.to_i
     when /\/(\d+)/
-      btn_value = $1
-      ->(val) { val / btn_value.to_i }
+      value / $1.to_i
     when /(\d+)->(\d+)/
-      btn_values = [$1, $2]
-      ->(val) { 
-        val.to_s.gsub(*btn_values).to_i }
+      value.to_s.gsub($1, $2).to_i
     when "oct"
-      ->(val) { val.to_s(8).to_i }
+      value.to_s(8).to_i
     when "bksp"
-      ->(val) { (val / 10).floor }
+      (value / 10).floor
     else
-      ->(val) { val * 10 + button.to_i }
+      value * 10 + button.to_i
   end
 end
 
